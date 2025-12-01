@@ -37,9 +37,9 @@ A high-concurrency Laravel 12 API designed for flash sales with accurate stock m
 3. **Order State Machine**: Orders transition: `pending_payment` → `paid` OR `cancelled` (no other paths)
 4. **Webhook Idempotency**: Same `idempotency_key` processed exactly once, regardless of retries
 5. **Stock Conservation**: Stock restored only when:
-    - Hold expires (status → `expired`)
-    - Payment fails/cancels (order → `cancelled`)
-    - Never restored on successful payment (permanently sold)
+   - Hold expires (status → `expired`)
+   - Payment fails/cancels (order → `cancelled`)
+   - Never restored on successful payment (permanently sold)
 6. **Out-of-Order Safety**: Webhooks arriving before order creation are logged and processed when order exists
 
 ---
@@ -55,8 +55,8 @@ The system implements a **hold-based reservation pattern** to prevent oversellin
 
 ### Key Components
 
-| Component              | Responsibility                                                                |
-| ---------------------- | ----------------------------------------------------------------------------- |
+| Component                    | Responsibility                                                                |
+| ---------------------------- | ----------------------------------------------------------------------------- |
 | **StockCacheService**  | Manages Redis/database cache for fast stock reads with automatic invalidation |
 | **HoldService**        | Creates and expires holds with row-level locking for transactional safety     |
 | **OrderService**       | Processes order creation and payment webhooks                                 |
@@ -71,27 +71,27 @@ The system implements a **hold-based reservation pattern** to prevent oversellin
 
 All critical operations use MySQL `SELECT ... FOR UPDATE` to prevent race conditions:
 
--   **Hold Creation**: Locks product row → calculates available stock → creates hold atomically
--   **Order Creation**: Locks hold row → validates status → creates order atomically
--   **Hold Expiry**: Locks hold rows during batch expiration to prevent double-processing
+- **Hold Creation**: Locks product row → calculates available stock → creates hold atomically
+- **Order Creation**: Locks hold row → validates status → creates order atomically
+- **Hold Expiry**: Locks hold rows during batch expiration to prevent double-processing
 
 ### Cache Strategy
 
--   **Read Path**: Stock availability cached for 10 minutes (configurable TTL)
--   **Write Path**: Cache invalidated on every stock mutation (hold creation, expiry, order cancellation)
--   **Calculation**: `available_stock = total_stock - (active_holds + pending_payment_orders)`
+- **Read Path**: Stock availability cached for 10 minutes (configurable TTL)
+- **Write Path**: Cache invalidated on every stock mutation (hold creation, expiry, order cancellation)
+- **Calculation**: `available_stock = total_stock - (active_holds + pending_payment_orders)`
 
 **Benefits:**
 
--   Fast reads during high traffic
--   Never stale stock data (cache always invalidated on mutations)
--   Accurate availability calculations
+- Fast reads during high traffic
+- Never stale stock data (cache always invalidated on mutations)
+- Accurate availability calculations
 
 ### Deadlock Handling
 
--   Database transactions with retry logic on deadlock detection
--   Row-level locking order enforced (always lock product before hold)
--   Structured logging for contention metrics
+- Database transactions with retry logic on deadlock detection
+- Row-level locking order enforced (always lock product before hold)
+- Structured logging for contention metrics
 
 ---
 
@@ -108,8 +108,8 @@ The system uses a **database-backed idempotency key** approach:
 
 **Benefits:**
 
--   Safe retries: Payment providers can retry webhooks without side effects
--   Out-of-order handling: Webhooks arriving before order creation are logged and processed later
+- Safe retries: Payment providers can retry webhooks without side effects
+- Out-of-order handling: Webhooks arriving before order creation are logged and processed later
 
 ---
 
@@ -117,57 +117,52 @@ The system uses a **database-backed idempotency key** approach:
 
 ### Prerequisites
 
--   PHP 8.2+
--   Composer
--   MySQL 8.0+ (or SQLite for development)
--   Redis (optional, for cache - falls back to database cache)
+- PHP 8.2+
+- Composer
+- MySQL 8.0+ (or SQLite for development)
+- Redis (optional, for cache - falls back to database cache)
 
 ### Steps
 
 1. **Clone & Install**
 
-    ```bash
-    git clone <repository-url>
-    cd Flash-Sale-Checkout
-    composer install
-    ```
-
+   ```bash
+   git clone https://github.com/mostafa123c/Flash-Sale-Checkout.git
+   cd Flash-Sale-Checkout
+   composer install
+   ```
 2. **Environment**
 
-    ```bash
-    cp .env.example .env
-    php artisan key:generate
-    ```
-
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
 3. **Configure Database** in `.env`:
 
-    ```env
-    DB_CONNECTION=mysql
-    DB_HOST=127.0.0.1
-    DB_PORT=3306
-    DB_DATABASE=flash_sale
-    DB_USERNAME=root
-    DB_PASSWORD=
-    ```
-
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=flash_sale
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
 4. **Run Migrations & Seed**
 
-    ```bash
-    php artisan migrate
-    php artisan db:seed
-    ```
-
+   ```bash
+   php artisan migrate
+   php artisan db:seed
+   ```
 5. **Start Development Server**
 
-    ```bash
-    php artisan serve
-    ```
-
+   ```bash
+   php artisan serve
+   ```
 6. **Start Scheduler** (for hold expiry command):
 
-    ```bash
-    php artisan schedule:work
-    ```
+   ```bash
+   php artisan schedule:work
+   ```
 
 ---
 
@@ -183,8 +178,8 @@ php artisan test
 
 The test suite demonstrates all core requirements:
 
-| Test                         | Validates                                                  |
-| ---------------------------- | ---------------------------------------------------------- |
+| Test                               | Validates                                                  |
+| ---------------------------------- | ---------------------------------------------------------- |
 | **ParallelHoldCreationTest** | No overselling under concurrent requests at stock boundary |
 | **HoldExpiryTest**           | Expired holds restore availability (auto-release)          |
 | **WebhookIdempotencyTest**   | Duplicate webhook keys processed exactly once              |
@@ -303,19 +298,19 @@ curl http://localhost:8000/api/logs?context_product_id=1&context_order_id=456
 
 ### Products
 
--   `id`, `name`, `price`, `stock`
+- `id`, `name`, `price`, `stock`
 
 ### Holds
 
--   `id`, `product_id`, `qty`, `status` (active/used/expired), `expires_at`
+- `id`, `product_id`, `qty`, `status` (active/used/expired), `expires_at`
 
 ### Orders
 
--   `id`, `hold_id`, `product_id`, `qty`, `amount`, `status` (pending_payment/paid/cancelled)
+- `id`, `hold_id`, `product_id`, `qty`, `amount`, `status` (pending_payment/paid/cancelled)
 
 ### Payment Webhook Logs
 
--   `id`, `idempotency_key` (unique), `order_id`, `payload` (JSON), `status`
+- `id`, `idempotency_key` (unique), `order_id`, `payload` (JSON), `status`
 
 ---
 
@@ -323,21 +318,21 @@ curl http://localhost:8000/api/logs?context_product_id=1&context_order_id=456
 
 ### Stock Availability Cache
 
--   **Key Pattern**: `product_stock:{product_id}`
--   **TTL**: 600 seconds (10 minutes)
--   **Invalidation**: On every hold creation, expiry, or order cancellation
--   **Calculation**: Real-time calculation of `stock - (active_holds + pending_payment_orders)`
+- **Key Pattern**: `product_stock:{product_id}`
+- **TTL**: 600 seconds (10 minutes)
+- **Invalidation**: On every hold creation, expiry, or order cancellation
+- **Calculation**: Real-time calculation of `stock - (active_holds + pending_payment_orders)`
 
 ### Cache Backend
 
--   **Primary**: Redis (if configured)
--   **Fallback**: Database cache (if Redis unavailable)
+- **Primary**: Redis (if configured)
+- **Fallback**: Database cache (if Redis unavailable)
 
 **Why This Works:**
 
--   Fast reads prevent expensive calculations on every product request
--   Cache invalidation ensures mutations immediately reflect in next read
--   No stale data: every stock mutation invalidates cache, forcing recalculation
+- Fast reads prevent expensive calculations on every product request
+- Cache invalidation ensures mutations immediately reflect in next read
+- No stale data: every stock mutation invalidates cache, forcing recalculation
 
 ---
 
@@ -347,10 +342,10 @@ curl http://localhost:8000/api/logs?context_product_id=1&context_order_id=456
 
 Runs every minute via Laravel scheduler (configured in `routes/console.php`):
 
--   Scans for expired holds (`status = 'active'` AND `expires_at <= now()`)
--   Uses row-level locking to prevent race conditions
--   Marks holds as expired and invalidates stock cache
--   Restores stock availability globally
+- Scans for expired holds (`status = 'active'` AND `expires_at <= now()`)
+- Uses row-level locking to prevent race conditions
+- Marks holds as expired and invalidates stock cache
+- Restores stock availability globally
 
 **Manual execution:**
 
@@ -360,9 +355,9 @@ php artisan holds:expire
 
 **Guarantees:**
 
--   Won't double-run (database locking)
--   Won't miss items (scheduled every minute)
--   Automatically releases availability (not only on read)
+- Won't double-run (database locking)
+- Won't miss items (scheduled every minute)
+- Automatically releases availability (not only on read)
 
 ---
 
@@ -385,8 +380,8 @@ curl http://localhost:8000/api/logs/stats
 
 ### Log Categories
 
-| Category               | Examples                                                                 |
-| ---------------------- | ------------------------------------------------------------------------ |
+| Category                     | Examples                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------ |
 | **Hold Operations**    | Hold created, Hold expired, Stock contention detected                    |
 | **Order Operations**   | Order created, Payment status changed                                    |
 | **Webhook Operations** | Webhook processed, Duplicate detected (idempotent), Out-of-order webhook |
